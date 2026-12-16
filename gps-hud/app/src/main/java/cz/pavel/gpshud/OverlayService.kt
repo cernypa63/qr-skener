@@ -51,6 +51,7 @@ class OverlayService : Service(), LocationListener {
         private const val CHANNEL_ID = "gps_hud_channel"
         private const val NOTIFICATION_ID = 1001
         private const val NMEA_FRESH_MS = 5_000L
+        private const val GPS_STALE_MS = 10_000L
 
         fun start(context: Context) {
             val intent = Intent(context, OverlayService::class.java).setAction(ACTION_START)
@@ -85,6 +86,11 @@ class OverlayService : Service(), LocationListener {
     private var latestNmeaTimeMs: Long = 0L
     private var lastNotifUpdateMs: Long = 0L
     private var currentSettings: HudSettings = HudSettings()
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val staleFixRunnable = Runnable {
+        clearFixState(altLabel = "--", notifText = "Čekám na signál GPS…")
+    }
 
     private val nmeaListener = OnNmeaMessageListener { message, _ ->
         val msl = GpsCalculations.parseGgaMsl(message)
@@ -198,6 +204,7 @@ class OverlayService : Service(), LocationListener {
     }
 
     private fun stopGpsUpdates() {
+        mainHandler.removeCallbacks(staleFixRunnable)
         try {
             locationManager.removeUpdates(this)
         } catch (_: Exception) {
@@ -209,13 +216,14 @@ class OverlayService : Service(), LocationListener {
     }
 
     override fun onLocationChanged(location: Location) {
+        mainHandler.removeCallbacks(staleFixRunnable)
+        mainHandler.postDelayed(staleFixRunnable, GPS_STALE_MS)
         updateDisplayFromLocation(location, forceRecompute = false)
     }
 
     override fun onProviderEnabled(provider: String) {
         if (provider == LocationManager.GPS_PROVIDER) {
-            speedText?.text = "--"
-            altText?.text = "--"
+            clearFixState(altLabel = "--", notifText = "Čekám na signál GPS…")
         }
     }
 
@@ -225,10 +233,27 @@ class OverlayService : Service(), LocationListener {
 
     override fun onProviderDisabled(provider: String) {
         if (provider == LocationManager.GPS_PROVIDER) {
-            speedText?.text = "--"
-            altText?.text = "GPS vyp"
-            HudStateHolder.update { it.copy(hasFix = false) }
+            clearFixState(altLabel = "GPS vyp", notifText = "GPS je vypnuto")
         }
+    }
+
+    private fun clearFixState(altLabel: String, notifText: String) {
+        mainHandler.removeCallbacks(staleFixRunnable)
+        lastLocation = null
+        latestNmeaMsl = null
+        latestNmeaTimeMs = 0L
+        speedText?.text = "--"
+        altText?.text = altLabel
+        HudStateHolder.update {
+            it.copy(
+                hasFix = false,
+                speedKmh = 0,
+                altitudeMeters = null,
+                altitudeSource = AltitudeSource.NONE,
+                accuracyMeters = null
+            )
+        }
+        notificationManager.notify(NOTIFICATION_ID, buildNotification(notifText))
     }
 
     private fun updateDisplayFromLocation(location: Location, forceRecompute: Boolean) {
