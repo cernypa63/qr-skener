@@ -20,6 +20,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.location.OnNmeaMessageListener
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -209,6 +210,17 @@ class OverlayService : Service(), LocationListener {
 
     override fun onLocationChanged(location: Location) {
         updateDisplayFromLocation(location, forceRecompute = false)
+    }
+
+    override fun onProviderEnabled(provider: String) {
+        if (provider == LocationManager.GPS_PROVIDER) {
+            speedText?.text = "--"
+            altText?.text = "--"
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {
     }
 
     override fun onProviderDisabled(provider: String) {
