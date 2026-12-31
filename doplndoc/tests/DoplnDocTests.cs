@@ -288,5 +288,14 @@ namespace DoplnDoc.Tests
             Assert.Contains("Jan Novák 1", PrectiTextDocx(Path.Combine(outDir, "Novak.docx")));
             Assert.Contains("Jan Novák 2", PrectiTextDocx(Path.Combine(outDir, "Novak_2.docx")));
         }
+
+        [Fact]
+        public void DetekceOddelovaceIgnorujeStrednikVUvozovkach()
+        {
+            var data = CsvCtecka.ParsujText("\"Firma; s.r.o.\",Jan Novák\n", bezHlavicky: true, zadanyOddelovac: null);
+            Assert.Single(data.Radky);
+            Assert.Equal("Firma; s.r.o.", data.Radky[0]["1"]);
+            Assert.Equal("Jan Novák", data.Radky[0]["2"]);
+        }
     }
 }

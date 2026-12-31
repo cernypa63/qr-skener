@@ -247,11 +247,42 @@ namespace DoplnDoc
 
         private static char ZjistiOddelovac(string text)
         {
-            int konecRadku = text.IndexOf('\n');
-            string prvniRadek = konecRadku >= 0 ? text.Substring(0, konecRadku) : text;
-            if (prvniRadek.IndexOf(';') >= 0) return ';';
-            if (prvniRadek.IndexOf('\t') >= 0) return '\t';
-            if (prvniRadek.IndexOf(',') >= 0) return ',';
+            bool maStrednik = false;
+            bool maTab = false;
+            bool maCarka = false;
+            bool vUvozovkach = false;
+
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (vUvozovkach)
+                {
+                    if (c == '"')
+                    {
+                        if (i + 1 < text.Length && text[i + 1] == '"')
+                            i++;
+                        else
+                            vUvozovkach = false;
+                    }
+                    continue;
+                }
+
+                if (c == '"')
+                {
+                    vUvozovkach = true;
+                }
+                else if (c == '\r' || c == '\n')
+                {
+                    break;
+                }
+                else if (c == ';') maStrednik = true;
+                else if (c == '\t') maTab = true;
+                else if (c == ',') maCarka = true;
+            }
+
+            if (maStrednik) return ';';
+            if (maTab) return '\t';
+            if (maCarka) return ',';
             return ';';
         }
 
