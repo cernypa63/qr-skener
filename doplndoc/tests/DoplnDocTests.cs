@@ -318,5 +318,14 @@ namespace DoplnDoc.Tests
             Assert.Throws<ArgumentException>(() =>
                 CsvCtecka.ParsujText("zam_jmeno;misto\r\n\"Jan Novák;Praha\r\nEva Dvořáková;Brno\r\n", false, null));
         }
+
+        [Fact]
+        public void VystupShodnySeSablonouVyhodiChybu()
+        {
+            string sablona = VytvorDocx("orig.docx", "<w:p><w:r><w:t>[zam_jmeno]</w:t></w:r></w:p>");
+            Assert.Throws<ArgumentException>(() =>
+                DocxDoplnovac.DoplnDokument(sablona, sablona, new Dictionary<string, string> { ["zam_jmeno"] = "Jan" }));
+            Assert.Contains("[zam_jmeno]", PrectiTextDocx(sablona));
+        }
     }
 }

@@ -17,7 +17,11 @@ namespace DoplnDoc
 
         public static int DoplnDokument(string sablonaCesta, string vystupCesta, IDictionary<string, string> hodnoty)
         {
+            string plnaSablona = Path.GetFullPath(sablonaCesta);
             string plnyVystup = Path.GetFullPath(vystupCesta);
+            if (string.Equals(plnaSablona, plnyVystup, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Vystupni soubor nesmi byt shodny se sablonou: " + vystupCesta);
+
             string adresar = Path.GetDirectoryName(plnyVystup);
             if (!string.IsNullOrEmpty(adresar) && !Directory.Exists(adresar))
                 Directory.CreateDirectory(adresar);
