@@ -349,6 +349,11 @@ namespace DoplnDoc
                 }
             }
 
+            if (vUvozovkach)
+            {
+                throw new ArgumentException("Neuzavrene uvozovky v CSV souboru.");
+            }
+
             if (bunka.Length > 0 || aktualniRadek.Count > 0)
             {
                 aktualniRadek.Add(bunka.ToString());

@@ -311,5 +311,12 @@ namespace DoplnDoc.Tests
 
             Assert.Equal("puvodni obsah", File.ReadAllText(existujici));
         }
+
+        [Fact]
+        public void NeuzavreneUvozovkyVCsvVyhodiChybu()
+        {
+            Assert.Throws<ArgumentException>(() =>
+                CsvCtecka.ParsujText("zam_jmeno;misto\r\n\"Jan Novák;Praha\r\nEva Dvořáková;Brno\r\n", false, null));
+        }
     }
 }
