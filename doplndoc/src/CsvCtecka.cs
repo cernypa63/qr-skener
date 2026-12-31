@@ -251,6 +251,7 @@ namespace DoplnDoc
             bool maTab = false;
             bool maCarka = false;
             bool vUvozovkach = false;
+            bool zacatekPole = true;
 
             for (int i = 0; i < text.Length; i++)
             {
@@ -267,17 +268,19 @@ namespace DoplnDoc
                     continue;
                 }
 
-                if (c == '"')
+                if (c == '"' && zacatekPole)
                 {
                     vUvozovkach = true;
+                    zacatekPole = false;
                 }
                 else if (c == '\r' || c == '\n')
                 {
                     break;
                 }
-                else if (c == ';') maStrednik = true;
-                else if (c == '\t') maTab = true;
-                else if (c == ',') maCarka = true;
+                else if (c == ';') { maStrednik = true; zacatekPole = true; }
+                else if (c == '\t') { maTab = true; zacatekPole = true; }
+                else if (c == ',') { maCarka = true; zacatekPole = true; }
+                else { zacatekPole = false; }
             }
 
             if (maStrednik) return ';';
