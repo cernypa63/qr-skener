@@ -249,5 +249,25 @@ namespace DoplnDoc.Tests
             Assert.Contains("do 31. 12. 2027.", text);
             Assert.Contains("V Praze dne 15. 12. 2026", text);
         }
+
+        [Fact]
+        public void SloupecSouborNeunikneZVystupniSlozky()
+        {
+            string outDir = Path.Combine(_tempDir, "bezpecna_slozka");
+            var nast = new Nastaveni
+            {
+                SablonaCesta = Path.Combine(_tempDir, "sablona.docx"),
+                CsvCesta = Path.Combine(_tempDir, "data.csv"),
+                VystupCesta = outDir
+            };
+
+            string c1 = Aplikace.UrciVystupniCestu(nast, new Dictionary<string, string> { ["soubor"] = @"C:\Windows\hack.docx" }, 1, 1);
+            string c2 = Aplikace.UrciVystupniCestu(nast, new Dictionary<string, string> { ["soubor"] = "../../mimo.docx" }, 1, 1);
+            string c3 = Aplikace.UrciVystupniCestu(nast, new Dictionary<string, string> { ["soubor"] = ".." }, 1, 1);
+
+            Assert.Equal(Path.GetFullPath(outDir), Path.GetDirectoryName(Path.GetFullPath(c1)));
+            Assert.Equal(Path.GetFullPath(outDir), Path.GetDirectoryName(Path.GetFullPath(c2)));
+            Assert.Equal(Path.GetFullPath(outDir), Path.GetDirectoryName(Path.GetFullPath(c3)));
+        }
     }
 }

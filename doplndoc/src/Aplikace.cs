@@ -208,14 +208,12 @@ namespace DoplnDoc
 
             if (maSloupecSoubor)
             {
-                string jmeno = nazevZeSloupce.Trim();
+                string jmeno = OcistiNazevSouboru(nazevZeSloupce.Trim());
+                if (string.IsNullOrWhiteSpace(jmeno) || jmeno == "." || jmeno == "..")
+                    jmeno = zakladSablony + "_" + poradi;
                 if (!jmeno.EndsWith(".docx", StringComparison.OrdinalIgnoreCase))
                     jmeno += ".docx";
 
-                if (Path.IsPathRooted(jmeno))
-                    return jmeno;
-
-                jmeno = OcistiNazevSouboru(jmeno);
                 string cilovaSlozka = vychoziSlozka;
                 if (!string.IsNullOrWhiteSpace(nast.VystupCesta))
                 {
@@ -265,6 +263,7 @@ namespace DoplnDoc
             {
                 nazev = nazev.Replace(c, '_');
             }
+            nazev = nazev.Replace('/', '_').Replace('\\', '_').Replace(':', '_');
             return nazev;
         }
 
