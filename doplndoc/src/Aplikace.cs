@@ -63,10 +63,13 @@ namespace DoplnDoc
                 }
 
                 var vytvorene = new List<string>();
+                var pouziteCesty = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 for (int i = 0; i < data.Radky.Count; i++)
                 {
                     var radek = data.Radky[i];
-                    string cil = UrciVystupniCestu(nast, radek, i + 1, data.Radky.Count);
+                    string cil = ZajistiUnikatniCestu(
+                        UrciVystupniCestu(nast, radek, i + 1, data.Radky.Count),
+                        pouziteCesty);
                     int pocet = DocxDoplnovac.DoplnDokument(nast.SablonaCesta, cil, radek);
                     vytvorene.Add(cil);
                     vystup.WriteLine("Vytvoreno: " + cil + " (nahrazeno poli: " + pocet + ")");
@@ -254,6 +257,25 @@ namespace DoplnDoc
                 ? zakladSablony + "_vystup.docx"
                 : zakladSablony + "_" + poradi + ".docx";
             return Path.Combine(vychoziSlozka, vychoziJmeno);
+        }
+
+        private static string ZajistiUnikatniCestu(string cesta, HashSet<string> pouziteCesty)
+        {
+            string plna = Path.GetFullPath(cesta);
+            if (pouziteCesty.Add(plna))
+                return cesta;
+
+            string slozka = Path.GetDirectoryName(plna);
+            string nazev = Path.GetFileNameWithoutExtension(plna);
+            string pripona = Path.GetExtension(plna);
+            int cislo = 2;
+            while (true)
+            {
+                string kandidat = Path.Combine(slozka, nazev + "_" + cislo + pripona);
+                if (pouziteCesty.Add(Path.GetFullPath(kandidat)))
+                    return kandidat;
+                cislo++;
+            }
         }
 
         private static string OcistiNazevSouboru(string nazev)

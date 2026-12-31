@@ -269,5 +269,24 @@ namespace DoplnDoc.Tests
             Assert.Equal(Path.GetFullPath(outDir), Path.GetDirectoryName(Path.GetFullPath(c2)));
             Assert.Equal(Path.GetFullPath(outDir), Path.GetDirectoryName(Path.GetFullPath(c3)));
         }
+
+        [Fact]
+        public void DuplicitniNazvySouboruVDavceSeNeprepisou()
+        {
+            string sablona = VytvorDocx("dup.docx", "<w:p><w:r><w:t>[zam_jmeno]</w:t></w:r></w:p>");
+            string csv = Path.Combine(_tempDir, "dup.csv");
+            File.WriteAllText(csv,
+                "soubor;zam_jmeno\r\n" +
+                "Novak.docx;Jan Novák 1\r\n" +
+                "Novak.docx;Jan Novák 2\r\n",
+                Encoding.UTF8);
+
+            string outDir = Path.Combine(_tempDir, "dup_out");
+            int kod = Aplikace.Spust(new[] { sablona, csv, outDir }, new StringWriter(), new StringWriter());
+
+            Assert.Equal(0, kod);
+            Assert.Contains("Jan Novák 1", PrectiTextDocx(Path.Combine(outDir, "Novak.docx")));
+            Assert.Contains("Jan Novák 2", PrectiTextDocx(Path.Combine(outDir, "Novak_2.docx")));
+        }
     }
 }
