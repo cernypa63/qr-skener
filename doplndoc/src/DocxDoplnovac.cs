@@ -26,7 +26,7 @@ namespace DoplnDoc
             if (!string.IsNullOrEmpty(adresar) && !Directory.Exists(adresar))
                 Directory.CreateDirectory(adresar);
 
-            string docasny = plnyVystup + ".tmp." + Guid.NewGuid().ToString("N");
+            string docasny = Path.GetTempFileName();
             int pocetNahrazeni = 0;
             try
             {
