@@ -1,0 +1,57 @@
+name: DOPLNDOC pro Windows
+
+on:
+  push:
+    paths:
+      - "doplndoc/**"
+      - ".github/workflows/doplndoc.yml"
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: doplndoc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Testy
+        run: dotnet test tests
+      - name: Sestaveni
+        run: dotnet build src -c Release -o out
+      - name: Kontrola spusteni
+        shell: pwsh
+        run: |
+          & ./out/DOPLNDOC.exe -h
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & ./out/DOPLNDOC.exe vzory/Vzor_dodatku_k_DPP_sablona.docx vzory/data_vzor.csv out_test
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $vystup = "out_test/Dodatek_DPP_Novak_Jan.docx"
+          if (-not (Test-Path $vystup)) {
+            Write-Error "Chybi vystupni soubor $vystup"
+            exit 1
+          }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $vystup))
+          $entry = $zip.GetEntry("word/document.xml")
+          $reader = New-Object System.IO.StreamReader($entry.Open())
+          $xml = $reader.ReadToEnd()
+          $reader.Close()
+          $zip.Dispose()
+          if ($xml -notmatch "Jan Novák" -or $xml -match "\[zam_jmeno\]" -or $xml -match "\[firma_nazev\]") {
+            Write-Error "Overeni obsahu DOCX selhalo"
+            exit 1
+          }
+          Write-Output "Smoke test OK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: doplndoc-windows
+          path: |
+            doplndoc/out/DOPLNDOC.exe
+            doplndoc/out/DOPLNDOC.exe.config
+            doplndoc/vzory/Vzor_dodatku_k_DPP_sablona.docx
+            doplndoc/vzory/data_vzor.csv
+            doplndoc/README.md
