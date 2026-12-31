@@ -297,5 +297,19 @@ namespace DoplnDoc.Tests
             Assert.Equal("Firma; s.r.o.", data.Radky[0]["1"]);
             Assert.Equal("Jan Novák", data.Radky[0]["2"]);
         }
+
+        [Fact]
+        public void NeplatnaSablonaNeprepiseExistujiciVystup()
+        {
+            string rozbitaSablona = Path.Combine(_tempDir, "rozbita.docx");
+            File.WriteAllText(rozbitaSablona, "toto neni zip");
+            string existujici = Path.Combine(_tempDir, "existujici.docx");
+            File.WriteAllText(existujici, "puvodni obsah");
+
+            Assert.ThrowsAny<Exception>(() =>
+                DocxDoplnovac.DoplnDokument(rozbitaSablona, existujici, new Dictionary<string, string>()));
+
+            Assert.Equal("puvodni obsah", File.ReadAllText(existujici));
+        }
     }
 }

@@ -17,48 +17,62 @@ namespace DoplnDoc
 
         public static int DoplnDokument(string sablonaCesta, string vystupCesta, IDictionary<string, string> hodnoty)
         {
-            string adresar = Path.GetDirectoryName(Path.GetFullPath(vystupCesta));
+            string plnyVystup = Path.GetFullPath(vystupCesta);
+            string adresar = Path.GetDirectoryName(plnyVystup);
             if (!string.IsNullOrEmpty(adresar) && !Directory.Exists(adresar))
                 Directory.CreateDirectory(adresar);
 
-            File.Copy(sablonaCesta, vystupCesta, true);
-
+            string docasny = plnyVystup + ".tmp." + Guid.NewGuid().ToString("N");
             int pocetNahrazeni = 0;
-            using (var archiv = ZipFile.Open(vystupCesta, ZipArchiveMode.Update))
+            try
             {
-                var polozky = new List<ZipArchiveEntry>();
-                foreach (var entry in archiv.Entries)
-                {
-                    if (JeZpracovatelneXml(entry.FullName))
-                        polozky.Add(entry);
-                }
+                File.Copy(sablonaCesta, docasny, true);
 
-                foreach (var entry in polozky)
+                using (var archiv = ZipFile.Open(docasny, ZipArchiveMode.Update))
                 {
-                    XDocument doc;
-                    using (var stream = entry.Open())
+                    var polozky = new List<ZipArchiveEntry>();
+                    foreach (var entry in archiv.Entries)
                     {
-                        doc = XDocument.Load(stream, LoadOptions.PreserveWhitespace);
+                        if (JeZpracovatelneXml(entry.FullName))
+                            polozky.Add(entry);
                     }
 
-                    int nahrazeno = DoplnXml(doc, hodnoty);
-                    if (nahrazeno > 0)
+                    foreach (var entry in polozky)
                     {
-                        pocetNahrazeni += nahrazeno;
-                        string fullName = entry.FullName;
-                        entry.Delete();
-                        var novaPolozka = archiv.CreateEntry(fullName, CompressionLevel.Optimal);
-                        using (var outStream = novaPolozka.Open())
-                        using (var writer = XmlWriter.Create(outStream, new XmlWriterSettings
+                        XDocument doc;
+                        using (var stream = entry.Open())
                         {
-                            Encoding = new UTF8Encoding(false),
-                            Indent = false,
-                            OmitXmlDeclaration = false
-                        }))
+                            doc = XDocument.Load(stream, LoadOptions.PreserveWhitespace);
+                        }
+
+                        int nahrazeno = DoplnXml(doc, hodnoty);
+                        if (nahrazeno > 0)
                         {
-                            doc.Save(writer);
+                            pocetNahrazeni += nahrazeno;
+                            string fullName = entry.FullName;
+                            entry.Delete();
+                            var novaPolozka = archiv.CreateEntry(fullName, CompressionLevel.Optimal);
+                            using (var outStream = novaPolozka.Open())
+                            using (var writer = XmlWriter.Create(outStream, new XmlWriterSettings
+                            {
+                                Encoding = new UTF8Encoding(false),
+                                Indent = false,
+                                OmitXmlDeclaration = false
+                            }))
+                            {
+                                doc.Save(writer);
+                            }
                         }
                     }
+                }
+
+                File.Copy(docasny, plnyVystup, true);
+            }
+            finally
+            {
+                if (File.Exists(docasny))
+                {
+                    try { File.Delete(docasny); } catch { }
                 }
             }
 
